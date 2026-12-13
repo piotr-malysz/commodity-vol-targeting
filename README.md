@@ -25,6 +25,10 @@ effect: they weigh today's shock like an EWMA with a 10-14 day half-life, and an
 The jump models do hit the risk target best in the weeks after the 450 large shocks studied. Downside sizing gains
 through higher skewness, not lower drawdowns: it partly forecasts returns, which a loss on variance misses.
 
+![Sharpe ratio against forecast speed](results/forecast_speed.png)
+
+*Net Sharpe ratio against the speed of the volatility forecast: the GARCH forecasts score like an EWMA of the same speed, well below the 42-63 day peak.*
+
 ## How it was done
 
 - **Forecasts:** seven, from a static no-timing baseline and EWMAs to GJR-GARCH and jump GARCH models from
@@ -36,19 +40,9 @@ through higher skewness, not lower drawdowns: it partly forecasts returns, which
 
 ## More
 
-- [DETAILS.md](DETAILS.md): literature, data, design, every result with figures, what it means for a portfolio
-  manager, limitations, options and module map
+- [DETAILS.md](DETAILS.md): how to install and run it, literature, data, design, every result with figures, what it
+  means for a portfolio manager, limitations, options and module map
 - `results/summary.md`: all tables, with the CSV files next to it
-
-## Quick start
-
-```bash
-pip install -e .                      # or pip install -r requirements-lock.txt for the tested versions
-vtarget download                      # pinned data, SHA-256 checked
-vtarget forecast                      # walk-forward forecasts 1995-2026 (about 20 min on 2 cores)
-vtarget evaluate                      # forecast scores, shocks, portfolios, tests, figures, results/summary.md
-pytest
-```
 
 ## Data and licence
 

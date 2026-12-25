@@ -14,15 +14,15 @@ sample January 1995 to July 2026; weekly rebalancing and net of costs unless sta
 
 | Measure | Result |
 |---|---|
-| Forecast loss (QLIKE), GARCH family against a 60-day EWMA | 2-7 % lower, DM t 4.8 to 7 |
-| Trend portfolio, net Sharpe: 60-day EWMA / GARCH family | **0.64** / 0.58 (Ledoit-Wolf p ≈ 0.01), turnover +40 % |
+| Forecast loss (QLIKE), GARCH family against a 60-day EWMA | 2-7 % lower, DM t 4.9 to 7 |
+| Trend portfolio, net Sharpe: 60-day EWMA / GARCH family | **0.66** / 0.60 (Ledoit-Wolf p ≈ 0.01), turnover +40 % |
 | Trend Sharpe across EWMA half-lives | peaks at 42-63 days |
-| Long-only Sharpe: static, no timing / timed by any forecast | **0.31** / 0.25-0.29 |
-| Downside volatility as the sizing forecast (QLIKE 2.8 % worse at one day) | trend 0.66 → 0.70 (daily, p = 0.04); long-only 0.29 → 0.34 (p = 0.004) |
+| Long-only Sharpe: static, no timing / timed by any forecast | **0.31** / 0.24-0.29 |
+| Downside volatility as the sizing forecast (QLIKE 2.8 % worse at one day) | trend 0.69 → 0.73 (daily, p = 0.05); long-only 0.28 → 0.33 (p = 0.003) |
 
 With weekly or monthly rebalancing the GARCH forecasts lower the gross Sharpe ratio too, so it is not only a cost
 effect: they weigh today's shock like an EWMA with a 10-14 day half-life, and an EWMA that fast does exactly as badly.
-The jump models do hit the risk target best in the weeks after the 450 large shocks studied. Downside sizing gains
+The jump models do hit the risk target best in the weeks after the 448 large shocks studied. Downside sizing gains
 through higher skewness, not lower drawdowns: it partly forecasts returns, which a loss on variance misses.
 
 ![Sharpe ratio against forecast speed](results/forecast_speed.png)
@@ -48,5 +48,5 @@ through higher skewness, not lower drawdowns: it partly forecasts returns, which
 
 Daily excess-return indices of first generic futures for 33 commodities from Artur Sepp's
 [TrendFollowingSystems](https://github.com/ArturSepp/TrendFollowingSystems), downloaded at run time from a pinned
-commit, checked against a SHA-256 hash and not redistributed. Costs are stylized (one rate, twelve rolls a year).
-Code: MIT.
+commit, checked against a SHA-256 hash and not redistributed. The missing roll days of WTI, RBOB and ULSD are filled
+from the EIA's futures settlements. Costs are stylized (one rate, twelve rolls a year). Code: MIT.

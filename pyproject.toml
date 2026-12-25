@@ -24,6 +24,9 @@ vtarget = "voltarget.cli:main"
 [tool.setuptools]
 packages = ["voltarget"]
 
+[tool.setuptools.package-data]
+voltarget = ["roll_returns.csv"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

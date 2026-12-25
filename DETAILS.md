@@ -2,7 +2,7 @@
 
 The short version is in [README.md](README.md). This file holds the full write-up.
 
-Contents: [What the literature says, and what is left open](#what-the-literature-says-and-what-is-left-open) · [Data](#data) · [Design](#design) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Usage](#usage) · [References](#references)
+Contents: [What the literature says, and what is left open](#what-the-literature-says-and-what-is-left-open) · [Data](#data) · [Design](#design) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Corrections](#corrections) · [Usage](#usage) · [References](#references)
 
 Volatility targeting sizes every position by the inverse of its forecast volatility. The forecast is usually a
 simple exponentially weighted moving average (EWMA) of squared returns. Better forecasts exist: GJR-GARCH reacts
@@ -15,16 +15,16 @@ are actually used, in the sizing of a portfolio:
   targeting volatility per market, rebalanced daily, weekly or monthly, 1995 to July 2026, out of sample.
 - **Forecasts compared:** seven forecasts, each judged by forecast accuracy and by the Sharpe ratio, drawdowns,
   turnover and costs of the portfolio it sizes. One of the seven is a static, no-timing baseline; the downside forecast was added after the first results.
-- **After shocks:** the behaviour of each forecast is studied in detail after 450 large shocks.
+- **After shocks:** the behaviour of each forecast is studied in detail after 448 large shocks.
 
 **Answer in one paragraph.** The GARCH family forecasts volatility better than the EWMA used in practice: QLIKE loss
-is 2-7% lower, with Diebold-Mariano t-statistics between 4.8 and 7 at one- and five-day horizons. The jump models also hit the risk target best in the
-weeks after a shock. Yet every one of them makes the trend portfolio *worse*. Its net Sharpe ratio falls from 0.64
-with a 60-day EWMA to 0.58 (Ledoit-Wolf p ≈ 0.01, bootstrap and HAC) and turnover rises by 40%. With weekly or
+is 2-7% lower, with Diebold-Mariano t-statistics between 4.9 and 7 at one- and five-day horizons. The jump models also hit the risk target best in the
+weeks after a shock. Yet every one of them makes the trend portfolio *worse*. Its net Sharpe ratio falls from 0.66
+with a 60-day EWMA to 0.60 (Ledoit-Wolf p ≈ 0.01, bootstrap and HAC) and turnover rises by 40%. With weekly or
 monthly rebalancing the gross Sharpe ratio falls too, so this is not only a cost effect. The reason is speed, not accuracy. The GARCH models put as much
 weight on today's shock as an EWMA with a 10-14 day half-life, and an EWMA of that speed does exactly as badly. Across
 half-lives the trend Sharpe ratio peaks at 42-63 days. For long-only commodity portfolios no forecast beats not
-timing volatility at all (Sharpe 0.31 static, 0.25-0.29 timed), as Harvey et al. (2018) found for commodities.
+timing volatility at all (Sharpe 0.31 static, 0.24-0.29 timed), as Harvey et al. (2018) found for commodities.
 Timing does halve the volatility of volatility and soften the worst month. For a portfolio manager the message is: use
 fast, jump-aware forecasts for risk limits and stress monitoring, where accuracy after shocks matters, and size trend
 positions with a slow estimator.
@@ -32,8 +32,8 @@ positions with a slow estimator.
 **A seventh forecast makes the same point from the other side.** Sizing by downside volatility (Wang and Yan 2021),
 added after the literature review, is a *worse* forecast of total variance than the 60-day EWMA with the same speed
 (QLIKE 2.8% higher at one day, DM t = -8.8) and yet a *better* sizing rule: the net Sharpe ratio of the trend
-portfolio rises from 0.66 to 0.70 with daily rebalancing (p = 0.04, HAC; 0.03 bootstrap) and from 0.64 to 0.68 with
-weekly rebalancing (p = 0.09), and long-only from 0.29 to 0.34 (daily, p = 0.004) and 0.29 to 0.32 (weekly, p = 0.04),
+portfolio rises from 0.69 to 0.73 with daily rebalancing (p = 0.05, HAC; 0.04 bootstrap) and from 0.66 to 0.70 with
+weekly rebalancing (p = 0.11), and long-only from 0.28 to 0.33 (daily, p = 0.003) and 0.29 to 0.32 (weekly, p = 0.04),
 level with not timing at all. Monthly rebalancing gives the same sign without significance. The gain comes with
 higher skewness, not lower drawdowns. Downside volatility partly forecasts returns, not only risk, which is why a
 loss function on variance misses it.
@@ -86,6 +86,16 @@ cover:
 Market-wide holiday rows and zero returns (stale prints) are removed. Histories start between 1970 and 2016. The
 evaluation runs from January 1995 to July 2026 (31.5 years). A market enters the portfolios once every model has a
 forecast for it, which for the GARCH models means at least 1,500 days of estimation data.
+
+**Roll days of WTI, RBOB and ULSD.** On the first session after a contract expires the file repeats the last price of
+these three, so the return of that day would be dropped with the other zero returns. It is computed instead from the
+EIA's daily futures settlements: contract 1 on the day over contract 2 on the session before, which are the same
+contract. `voltarget/roll_returns.csv` lists the two settlements behind each of the 1,220 filled days (339 of them, nine
+in ten before 1994, are other days on which the file repeats a price). They come from `fill_missing` in
+[refining-margins](https://github.com/piotr-malysz/refining-margins), which checks them against the file and describes
+the gap. Where the EIA lacks one of the two prices the day stays missing and the position earns nothing on it: 158 ULSD
+roll days (144 of them before 2004), 17 for WTI, 6 for RBOB and every roll day after April 2024, when the EIA stopped
+publishing futures prices.
 
 ## Design
 
@@ -149,7 +159,7 @@ and puts drawdowns, turnover and costs on the same risk.
 | Better risk control? | realized / targeted volatility of a position sized at the start of each 21-day block |
 | Better portfolio? | Sharpe ratio gross and net; Ledoit-Wolf (2008) HAC test and studentized circular block bootstrap (21-day blocks, 2,000 draws) of the Sharpe difference against EWMA 60d; spanning alpha against EWMA 60d; drawdown, worst month, skewness, volatility of volatility (std/mean of 63-day realized volatility), turnover, cost drag, break-even cost |
 | Is it speed or model? | EWMA with half-lives from 5 to 252 days traded in the same universe |
-| After shocks? | 450 days with `|r| > 4` ex-ante standard deviations (EWMA 60d, at most one per market per 20 days): exposure path, realized over targeted risk over the next 20 days, P&L of long and trend positions that enter the shock at the same size and then follow each model's exposure |
+| After shocks? | 448 days with `|r| > 4` ex-ante standard deviations (EWMA 60d, at most one per market per 20 days): exposure path, realized over targeted risk over the next 20 days, P&L of long and trend positions that enter the shock at the same size and then follow each model's exposure |
 
 ## Results
 
@@ -157,22 +167,22 @@ and puts drawdowns, turnover and costs on the same risk.
 
 ### 1. The GARCH family forecasts better
 
-Pooled over 33 markets and 222,000 market-days, with QLIKE relative to EWMA 60d (below 1 is better) and the
+Pooled over 33 markets and 223,000 market-days, with QLIKE relative to EWMA 60d (below 1 is better) and the
 Diebold-Mariano t-statistic in brackets:
 
 | Forecast | 1 day | 5 days | 21 days |
 |---|---:|---:|---:|
-| Static (no timing) | 1.133 (-14.6) | 1.451 (-13.1) | 1.683 (-9.7) |
-| EWMA 0.94 | 0.987 (5.0) | 0.973 (2.8) | 1.030 (-1.9) |
-| GJR-GARCH-t | 0.980 (7.0) | 0.946 (4.8) | 0.970 (1.1) |
-| Jump GARCH (split) | 0.978 (7.0) | 0.935 (6.3) | 0.932 (3.0) |
-| ARJI (split) | 0.977 (6.6) | 0.933 (6.5) | 0.943 (2.6) |
+| Static (no timing) | 1.133 (-14.5) | 1.453 (-13.0) | 1.687 (-9.6) |
+| EWMA 0.94 | 0.987 (4.9) | 0.973 (2.8) | 1.029 (-1.8) |
+| GJR-GARCH-t | 0.980 (7.0) | 0.947 (4.9) | 0.970 (1.1) |
+| Jump GARCH (split) | 0.978 (7.0) | 0.936 (6.3) | 0.933 (3.0) |
+| ARJI (split) | 0.977 (6.5) | 0.933 (6.4) | 0.943 (2.6) |
 
 The jump models are the best forecasters at every horizon, and the only ones that beat EWMA 60d significantly at 21
 days. Measured as risk control over 21-day blocks, all timed forecasts are close:
 
 - the RMSE of log(realized / targeted volatility) is 0.31-0.32, against 0.41 for the static one;
-- the GARCH models run more than 50% over target least often (5.4%, against 6.4% for EWMA 60d and 8.9% static).
+- the GARCH models run more than 50% over target least often (5.4-5.5%, against 6.4% for EWMA 60d and 8.9% static).
 
 ### 2. ...but make the trend portfolio worse
 
@@ -180,25 +190,25 @@ Weekly rebalancing, net of costs, 10% volatility, January 1995 to July 2026:
 
 | Forecast | SR gross | SR net | ΔSR vs EWMA 60d | p HAC | p boot | α t vs EWMA 60d | max DD | worst month | skew (monthly) | vol of vol | turnover ×NAV/yr |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Static (no timing) | 0.65 | 0.48 | -0.17 | 0.000 | 0.000 | -3.10 | -32.5% | -11.7% | 0.50 | 0.43 | 6.5 |
-| EWMA 60d | 0.86 | 0.64 |  |  |  |  | -28.8% | -10.2% | 0.68 | 0.30 | 9.6 |
-| EWMA 0.94 | 0.83 | 0.58 | -0.06 | 0.009 | 0.009 | -2.38 | -28.6% | -9.7% | 0.51 | 0.27 | 13.8 |
-| GJR-GARCH-t | 0.82 | 0.58 | -0.06 | 0.014 | 0.014 | -2.21 | -28.4% | -9.9% | 0.42 | 0.28 | 13.4 |
-| Jump GARCH (split) | 0.82 | 0.58 | -0.07 | 0.005 | 0.007 | -2.58 | -28.6% | -9.7% | 0.44 | 0.28 | 13.4 |
-| ARJI (split) | 0.82 | 0.58 | -0.06 | 0.007 | 0.009 | -2.49 | -28.2% | -9.6% | 0.45 | 0.29 | 13.5 |
+| Static (no timing) | 0.67 | 0.50 | -0.17 | 0.000 | 0.001 | -3.09 | -30.1% | -11.5% | 0.48 | 0.43 | 6.4 |
+| EWMA 60d | 0.88 | 0.66 |  |  |  |  | -25.1% | -10.0% | 0.63 | 0.30 | 9.5 |
+| EWMA 0.94 | 0.85 | 0.61 | -0.06 | 0.017 | 0.016 | -2.14 | -26.2% | -9.6% | 0.46 | 0.27 | 13.7 |
+| GJR-GARCH-t | 0.84 | 0.60 | -0.06 | 0.019 | 0.020 | -2.09 | -27.2% | -9.9% | 0.37 | 0.28 | 13.3 |
+| Jump GARCH (split) | 0.84 | 0.60 | -0.06 | 0.009 | 0.009 | -2.38 | -26.9% | -9.6% | 0.40 | 0.28 | 13.3 |
+| ARJI (split) | 0.84 | 0.60 | -0.06 | 0.011 | 0.014 | -2.32 | -26.5% | -9.6% | 0.40 | 0.28 | 13.4 |
 
-- **Timing volatility matters for trend.** It raises the net Sharpe ratio from 0.48 to 0.58-0.64, consistent with Kim,
+- **Timing volatility matters for trend.** It raises the net Sharpe ratio from 0.50 to 0.60-0.66, consistent with Kim,
   Tse and Wald (2016).
 - **The slow EWMA does it best.** Its lead holds:
-  - with daily rebalancing (0.66 against 0.58-0.60) and monthly rebalancing (0.56 against 0.49-0.51);
-  - in both halves of the sample (1995-2009: 0.90 against 0.84; 2010-2026: 0.40 against 0.33);
+  - with daily rebalancing (0.69 against 0.62-0.64) and monthly rebalancing (0.60 against 0.53-0.55);
+  - in both halves of the sample (1995-2009: 0.89 against 0.84; 2010-2026: 0.45 against 0.38);
   - by sector, it beats the GARCH forecasts in energy, grains and softs, ties in metals and loses only in livestock
     (`results/sectors.csv`).
 - **Matching the forecast horizon does not help.** With 63-day forecasts, which are smoother because they mean-revert,
-  the GARCH models still give 0.57-0.58 (`results/forecast_horizon.csv`).
+  the GARCH models still give 0.59-0.60 (`results/forecast_horizon.csv`).
 - **Costs are not the only cause.** The gross Sharpe ratio is lower as well: at zero cost EWMA 60d still leads the
-  GARCH forecasts by 0.03 with weekly or monthly rebalancing. With daily rebalancing the lead at zero cost is only
-  0.005, and it is turnover that opens the gap. The break-even cost column of `results/performance.csv` is empty
+  GARCH forecasts by 0.04 with weekly and 0.06 with monthly rebalancing. With daily rebalancing the lead at zero cost
+  is only 0.02, and it is turnover that widens the gap. The break-even cost column of `results/performance.csv` is empty
   for that reason: the GARCH forecasts never catch up as costs fall to zero.
 
 ![Cumulative returns](results/cumulative.png)
@@ -210,8 +220,8 @@ net Sharpe ratio is hump-shaped in the half-life:
 
 | Half-life (days) | 5 | 10 | 21 | 42 | 63 | 126 | 252 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| SR net | 0.55 | 0.58 | 0.61 | 0.64 | 0.65 | 0.63 | 0.60 |
-| turnover ×NAV/yr | 19.3 | 14.4 | 11.3 | 9.6 | 8.9 | 8.0 | 7.4 |
+| SR net | 0.58 | 0.60 | 0.63 | 0.66 | 0.67 | 0.66 | 0.63 |
+| turnover ×NAV/yr | 19.2 | 14.3 | 11.2 | 9.5 | 8.8 | 7.9 | 7.3 |
 
 All three GARCH models land on that curve at the point of their equivalent half-life (10-14 days). A more accurate
 forecast of the same speed is worth nothing extra to the portfolio. A trend position is held for months, so
@@ -225,56 +235,56 @@ EWMA 60d stays ahead of every GARCH forecast at every cost level from 0 to 20 bp
 
 ![After shocks](results/shocks.png)
 
-Medians over 450 shocks of more than 4 ex-ante standard deviations. Exposure is relative to the exposure held into the
+Medians over 448 shocks of more than 4 ex-ante standard deviations. Exposure is relative to the exposure held into the
 shock; P&L is summed over the next 20 days, in units of pre-shock daily risk.
 
 | Forecast | exposure d+1 | d+5 | d+20 | d+60 | realized / target risk | RMSE log | long P&L | trend P&L |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Static (no timing) | 1.00 | 1.00 | 1.00 | 1.00 | 1.30 | 0.50 | 0.30 | 0.63 |
-| EWMA 60d | 0.87 | 0.84 | 0.83 | 0.85 | 1.14 | 0.32 | 0.21 | 0.51 |
-| EWMA 0.94 | 0.68 | 0.68 | 0.76 | 0.91 | 0.91 | 0.29 | 0.18 | 0.41 |
-| GJR-GARCH-t | 0.67 | 0.69 | 0.81 | 0.95 | 0.90 | 0.29 | 0.15 | 0.40 |
-| Jump GARCH (split) | 0.63 | 0.77 | 0.89 | 0.96 | 0.98 | 0.25 | 0.15 | 0.46 |
-| ARJI (split) | 0.65 | 0.79 | 0.89 | 0.97 | 0.99 | 0.25 | 0.14 | 0.42 |
+| Static (no timing) | 1.00 | 1.00 | 1.00 | 1.00 | 1.30 | 0.50 | 0.32 | 0.84 |
+| EWMA 60d | 0.87 | 0.84 | 0.83 | 0.85 | 1.14 | 0.32 | 0.23 | 0.67 |
+| EWMA 0.94 | 0.68 | 0.68 | 0.76 | 0.92 | 0.91 | 0.29 | 0.20 | 0.54 |
+| GJR-GARCH-t | 0.67 | 0.69 | 0.81 | 0.95 | 0.90 | 0.29 | 0.17 | 0.54 |
+| Jump GARCH (split) | 0.63 | 0.78 | 0.88 | 0.96 | 0.98 | 0.25 | 0.17 | 0.59 |
+| ARJI (split) | 0.65 | 0.79 | 0.89 | 0.98 | 1.00 | 0.25 | 0.18 | 0.56 |
 
 All forecasts except the static one cut exposure after a shock, by about a third for the fast ones. They then differ
 in how quickly they restore it:
 
-- **GJR-GARCH and EWMA 0.94 cut too much for too long.** The position then runs at 90% of its risk target.
+- **GJR-GARCH and EWMA 0.94 cut too much for too long.** The position then runs at 91% of its risk target.
 - **EWMA 60d cuts too little.** The position runs at 114% of target.
 - **The jump-split models land on target.** They treat a single large move as mostly a jump, so they restore exposure
-  within weeks and the position runs at 98-99% of target. That is the closest to target and the smallest dispersion of
-  any forecast (RMSE of the log ratio 0.25 against 0.29 for GJR; paired t = 8.3 on the absolute log ratio). This is
+  within weeks and the position runs at 98-100% of target. That is the closest to target and the smallest dispersion of
+  any forecast (RMSE of the log ratio 0.25 against 0.29 for GJR; paired t = 7.9 on the absolute log ratio). This is
   the economic counterpart of the aftershock result in commodity-aftershocks: large moves raise volatility less
   persistently than GARCH assumes.
 
-P&L tells a different story. Trend positions earn after shocks: 0.63 units of risk over 20 days if not cut at all.
-Every cut gives part of that up. The jump model gives up less than GJR (0.46 against 0.40), but that difference is
-not significant (t = 1.6, with events clustered in 2008 and 2020). It is also too small to move the portfolio Sharpe
+P&L tells a different story. Trend positions earn after shocks: 0.84 units of risk over 20 days if not cut at all.
+Every cut gives part of that up. The jump model gives up less than GJR (0.59 against 0.54), but that difference is
+not significant (t = 1.5, with events clustered in 2008 and 2020). It is also too small to move the portfolio Sharpe
 ratio.
 
 ### 5. Long-only: no forecast beats not timing
 
 | Forecast | SR gross | SR net | ΔSR vs EWMA 60d | p HAC | p boot | max DD | worst month | skew (monthly) | vol of vol | turnover ×NAV/yr |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Static (no timing) | 0.42 | 0.31 | 0.02 | 0.655 | 0.668 | -45.6% | -14.4% | -0.35 | 0.38 | 0.0 |
-| EWMA 60d | 0.42 | 0.29 |  |  |  | -53.7% | -11.2% | -0.17 | 0.24 | 1.3 |
-| EWMA 0.94 | 0.40 | 0.25 | -0.04 | 0.077 | 0.089 | -56.4% | -11.4% | -0.11 | 0.21 | 4.3 |
-| GJR-GARCH-t | 0.40 | 0.26 | -0.03 | 0.128 | 0.143 | -54.7% | -11.5% | -0.16 | 0.22 | 4.3 |
-| Jump GARCH (split) | 0.39 | 0.25 | -0.05 | 0.022 | 0.031 | -55.0% | -11.4% | -0.16 | 0.22 | 4.3 |
-| ARJI (split) | 0.40 | 0.25 | -0.04 | 0.042 | 0.055 | -55.0% | -11.4% | -0.17 | 0.22 | 4.3 |
+| Static (no timing) | 0.41 | 0.31 | 0.02 | 0.628 | 0.647 | -46.8% | -14.5% | -0.35 | 0.38 | 0.0 |
+| EWMA 60d | 0.41 | 0.29 |  |  |  | -55.1% | -11.2% | -0.18 | 0.24 | 1.3 |
+| EWMA 0.94 | 0.40 | 0.25 | -0.04 | 0.082 | 0.092 | -57.8% | -11.4% | -0.12 | 0.21 | 4.3 |
+| GJR-GARCH-t | 0.40 | 0.25 | -0.03 | 0.144 | 0.163 | -56.0% | -11.5% | -0.16 | 0.22 | 4.2 |
+| Jump GARCH (split) | 0.39 | 0.24 | -0.04 | 0.024 | 0.033 | -56.3% | -11.4% | -0.17 | 0.22 | 4.2 |
+| ARJI (split) | 0.39 | 0.25 | -0.04 | 0.056 | 0.068 | -56.3% | -11.4% | -0.18 | 0.22 | 4.3 |
 
 Here the results agree with Harvey et al. (2018) and Cederburg et al. (2020): volatility timing does not raise the
 Sharpe ratio of a commodity long-only portfolio. It does change the shape of returns:
 
 - volatility of volatility is 40% lower;
-- the worst month improves from -14.4% to about -11.4%;
-- monthly skewness moves from -0.35 to about -0.16.
+- the worst month improves from -14.5% to about -11.4%;
+- monthly skewness moves from -0.35 to about -0.17.
 
-The maximum drawdown, however, is deeper: -54% against -46%, both from the 2011 peak to March 2020. Most of the
-gap opens in the slow 2014-16 oil collapse, -35% against -26% static over July 2014 to February 2016. After the calm
-of 2013-14 the timed portfolio entered that collapse with a gross exposure of 1.35 times NAV, against 0.86 static. With
-monthly rebalancing the GARCH forecasts match EWMA 60d (0.30-0.31) and are no longer significantly worse.
+The maximum drawdown, however, is deeper: -55% against -47%, both from the 2011 peak to March 2020. Most of the
+gap opens in the slow 2014-16 oil collapse, -36% against -27% static over July 2014 to February 2016. After the calm
+of 2013-14 the timed portfolio entered that collapse with a gross exposure of 1.34 times NAV, against 0.86 static. With
+monthly rebalancing the GARCH forecasts match EWMA 60d (0.30) and are no longer significantly worse.
 
 ### Crises
 
@@ -282,11 +292,11 @@ Return over each window of the trend portfolio, weekly, net, at 10% volatility (
 
 | Window | Static | EWMA 60d | EWMA 0.94 | GJR-t | Jump split | ARJI split |
 |---|---:|---:|---:|---:|---:|---:|
-| 2008 commodity crash (Jul-Dec 2008) | -15.4% | -13.0% | -14.2% | -15.1% | -15.1% | -15.0% |
-| 2014-15 oil collapse (Jul 2014-Feb 2016) | 26.9% | 38.8% | 39.6% | 38.5% | 38.7% | 39.3% |
-| COVID (Feb-Apr 2020) | 8.5% | 10.4% | 9.4% | 8.7% | 8.6% | 8.7% |
-| Ukraine invasion (Feb-Jun 2022) | 14.8% | 12.3% | 10.4% | 10.7% | 10.8% | 10.7% |
-| 2022 reversal (Jun-Dec 2022) | -14.5% | -10.1% | -10.3% | -11.3% | -11.0% | -11.4% |
+| 2008 commodity crash (Jul-Dec 2008) | -14.1% | -12.1% | -13.5% | -14.3% | -14.3% | -14.2% |
+| 2014-15 oil collapse (Jul 2014-Feb 2016) | 29.7% | 42.4% | 42.9% | 41.4% | 41.9% | 42.4% |
+| COVID (Feb-Apr 2020) | 8.5% | 10.6% | 9.5% | 8.9% | 8.7% | 8.6% |
+| Ukraine invasion (Feb-Jun 2022) | 15.6% | 13.0% | 11.2% | 11.5% | 11.7% | 11.6% |
+| 2022 reversal (Jun-Dec 2022) | -13.7% | -9.3% | -9.5% | -10.4% | -10.3% | -10.7% |
 
 ## What this means for a portfolio manager
 
@@ -316,10 +326,30 @@ Return over each window of the trend portfolio, weekly, net, at 10% volatility (
   sharply around 2008, so a portfolio-level target would change the drawdown numbers.
 - **One trend signal.** The trend signal is the 12-month sign only. Faster trend signals turn over more and could
   interact differently with fast volatility forecasts.
-- **Clustered shock events.** The 450 events cluster in time (2008, 2020), so event-level t-statistics overstate the
+- **Clustered shock events.** The 448 events cluster in time (2008, 2020), so event-level t-statistics overstate the
   evidence.
 - **Back-adjusted series.** The data are first-generic series. Roll dates and roll yields are as constructed by the
-  data source.
+  data source, and some roll days of WTI, RBOB and ULSD have no return (see [Data](#data)).
+
+## Corrections
+
+**25 December 2026.** WTI, RBOB and ULSD had no return on the first session after a contract expires, so their positions
+earned nothing on those days, and the volatility forecasts and trend signals left them out. The returns are now filled
+(see [Data](#data)) and the models of the three markets are estimated again; the other 30 markets keep their stored
+fits, because their data did not change. The conclusions are the same.
+
+| Result | Before | Now |
+|---|---:|---:|
+| Trend, weekly, net Sharpe: static / EWMA 60d / GARCH family | 0.48 / 0.64 / 0.58 | 0.50 / 0.66 / 0.60 |
+| Long-only, weekly, net Sharpe: static / EWMA 60d / GARCH family | 0.31 / 0.29 / 0.25-0.26 | 0.31 / 0.29 / 0.24-0.25 |
+| Downside sizing against EWMA 60d, trend, daily: net Sharpe / p (HAC) | 0.70 against 0.66 / 0.04 | 0.73 against 0.69 / 0.05 |
+| Trend P&L in the 20 days after a shock, position not cut | 0.63 | 0.84 |
+
+The last line moves mostly because of three positions whose 12-month trend sign was wrong without the roll days: RBOB in
+March 2020, RBOB and ULSD in November 2014.
+
+The text also gave the lead of EWMA 60d over the GARCH forecasts at zero cost as 0.03 (weekly and monthly) and 0.005
+(daily). The tables already had 0.04, 0.06 and 0.02, and the text now agrees with them.
 
 ## Usage
 
@@ -341,7 +371,7 @@ Tested with Python 3.13, numpy 2.5, pandas 3.0, scipy 1.18, numba 0.68 and matpl
 
 | Module | Contents |
 |---|---|
-| `data.py` | download, checksum, returns |
+| `data.py` | download, checksum, returns and the fill of the missing roll days |
 | `filters.py`, `models.py` | Numba filter, estimation, exact multi-day forecasts |
 | `forecasts.py` | walk-forward, EWMA, static |
 | `portfolio.py` | weights, rebalancing, costs, backtest |

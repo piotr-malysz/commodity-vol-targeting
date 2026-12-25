@@ -15,6 +15,7 @@ SOURCE_URL = (
 )
 SOURCE_SHA256 = "454c0292dea4d817526042ff10db9e7b35b6c5c1ebb210f97ca97a449a739ace"
 DEFAULT_PATH = Path("data") / "tf_system_data_prices.csv"
+ROLL_RETURNS = Path(__file__).with_name("roll_returns.csv")
 
 MARKETS = {
     "CL1 Comdty": ("WTI crude", "energy"),
@@ -112,6 +113,23 @@ def log_returns(prices: pd.DataFrame, min_obs: int = 2500, start: str | None = "
     returns = returns[returns.notna().any(axis=1)]
     keep = [c for c in returns.columns if returns[c].notna().sum() >= min_obs]
     return returns[keep]
+
+
+def roll_returns(path: Path = ROLL_RETURNS) -> pd.DataFrame:
+    """Log returns of the days on which the price file repeats a price although the contract moved.
+
+    For WTI, RBOB and ULSD the file has no return on the first session after a contract expires and, mostly before
+    1994, on some days around it. The table holds the EIA's settlement of the contract on such a day and on the
+    session before: contract 1 over contract 2 after an expiry (``kind`` roll), contract 1 over contract 1 otherwise."""
+    table = pd.read_csv(path, parse_dates=["date"])
+    table["ret"] = np.log(table.settlement / table.before)
+    return table.pivot(index="date", columns="market", values="ret")
+
+
+def fill_roll_days(returns: pd.DataFrame, filled: pd.DataFrame) -> pd.DataFrame:
+    """``returns`` with the values of ``filled`` on the days and markets that both have."""
+    known = filled.reindex(index=returns.index, columns=returns.columns)
+    return known.where(known.notna(), returns)
 
 
 def market_groups(columns) -> dict[str, list[str]]:

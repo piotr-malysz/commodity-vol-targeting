@@ -13,7 +13,7 @@ CACHE = Path("cache") / "forecasts.pkl"
 
 
 def _returns(args) -> pd.DataFrame:
-    r = data.log_returns(data.load_prices(Path(args.data)), start=args.start)
+    r = data.fill_roll_days(data.log_returns(data.load_prices(Path(args.data)), start=args.start), data.roll_returns())
     if args.markets:
         wanted = [m.strip() for m in args.markets.split(",")]
         r = r[[c for c in r.columns if c.split()[0] in wanted or c in wanted]]
